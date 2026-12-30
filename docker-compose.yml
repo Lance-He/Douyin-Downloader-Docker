@@ -1,0 +1,26 @@
+# 抖音订阅下载器 1.1.0
+# 用法：先导入镜像，再在本文件所在目录执行 docker compose up -d
+#       docker load -i douyin-downloader-docker-1.1.0.tar.gz
+# 标了【按需修改】的才需要改，每一项的说明见 https://github.com/Lance-He/Douyin-Downloader-Docker/blob/main/docs/docker-compose说明.md
+services:
+  douyin:
+    image: douyin-downloader-docker:1.1.0      # 必须与导入的镜像版本一致，升级时改这里
+    pull_policy: never                    # 镜像从本地导入，不从网上拉取
+    container_name: douyin-downloader-docker
+    platform: linux/amd64                 # 仅支持 x86_64
+    restart: unless-stopped
+    stop_grace_period: 20s                # 留时间保存下载进度
+    ports:
+      - "5555:5555"                       # 【按需修改】左边是访问端口，右边不要改
+    environment:
+      TZ: Asia/Shanghai                   # 影响定时和日期
+      PUID: "1000"                        # 【按需修改】下载文件归谁所有，用 id 命令查看 uid
+      PGID: "1000"                        # 【按需修改】对应的 gid
+    volumes:
+      - ./data:/data                      # 数据库、Cookie、封面；升级前请备份
+      - ./downloads:/downloads            # 【按需修改】左边换成存放视频的文件夹
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

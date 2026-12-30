@@ -1,0 +1,45 @@
+# 敏感信息与运行数据：绝不提交
+[Cc]ookie*.txt
+*list.txt
+.env
+.env.*
+*.pem
+*.key
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+**/data/
+**/downloads/
+*.log
+
+# 本地镜像包（通过 Release 发布）
+*.tar
+*.tar.*
+*.zip
+
+# 本地环境与过程文件
+.docker-wsl/
+.baseline/
+.ui-review/
+.verify/
+.claude/
+.kiro/
+.agents/
+
+# 依赖、缓存与构建产物
+node_modules/
+dist/
+.npm-cache/
+.screenshots/
+.vite/
+coverage/
+.venv/
+.uv-cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,22 @@
+# 白名单方式：默认全部排除，只放行构建需要的内容
+*
+!backend
+!frontend
+!docker
+!TikTokDownloader/src
+!TikTokDownloader/locale
+!TikTokDownloader/license
+
+backend/tests
+backend/.uv-cache
+frontend/tests
+frontend/.npm-cache
+frontend/.screenshots
+frontend/.vite
+**/node_modules
+**/dist
+**/.git
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.pyc

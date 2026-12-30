@@ -1,0 +1,13 @@
+# 运行依赖。版本与上游 TikTokDownloader/requirements.txt 保持一致，
+# 去掉未被导入的 javascript、lxml，另加 tzdata。
+aiofiles==25.1.0
+aiosqlite==0.22.1
+curl-cffi==0.16.3
+emoji==2.15.0
+fastapi==0.141.1
+openpyxl==3.1.5
+pydantic==2.13.5
+pyperclip==1.11.0
+rich==15.0.0
+uvicorn==0.52.4
+tzdata==2025.3
