@@ -246,4 +246,52 @@ describe('WorkViewer 竞态丢弃、降级与快捷键接管', () => {
     expect(wrapper.emitted('update:visible')?.[0]).toEqual([false])
     wrapper.unmount()
   })
+
+  it('视频默认有声；被浏览器拦截时静音播放并提示，点击后恢复且切换作品仍有声', async () => {
+    localStorage.clear()
+    localStorage.setItem('dy_viewer_muted', 'true') // 旧版本留下的默认静音不应生效
+    const videoFile = (id: number): WorkDetail['files'][number] => ({
+      index: 0,
+      name: 'a.mp4',
+      mime: 'video/mp4',
+      size_bytes: 1,
+      url: `/api/v1/works/${id}/files/0`,
+      exists: true,
+      width: 1,
+      height: 1,
+      codec: 'h264',
+      source: null,
+    })
+    vi.spyOn(api, 'getWork').mockImplementation(async (id: number) =>
+      makeWorkDetail(id, `视频${id}`, [videoFile(id)]),
+    )
+    let allowSound = false
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (
+      this: HTMLMediaElement,
+    ) {
+      if (!this.muted && !allowSound) throw new DOMException('blocked', 'NotAllowedError')
+    })
+
+    const wrapper = mount(WorkViewer, {
+      props: { visible: true, workId: 701 },
+      global: { stubs: globalStubs },
+    })
+    await flushPromises()
+    const video = wrapper.find('video').element
+    expect(video.muted).toBe(true)
+    expect(localStorage.getItem('dy_viewer_muted_v2')).toBeNull()
+
+    allowSound = true
+    await wrapper.find('.stage-unmute-btn').trigger('click')
+    expect(video.muted).toBe(false)
+    expect(wrapper.find('.stage-unmute-btn').exists()).toBe(false)
+
+    await wrapper.setProps({ workId: 702 })
+    await flushPromises()
+    const next = wrapper.find('video').element
+    expect(next).toBe(video) // 复用同一个元素，保住有声播放权限
+    expect(next.getAttribute('src')).toContain('/702/')
+    expect(next.muted).toBe(false)
+    wrapper.unmount()
+  })
 })

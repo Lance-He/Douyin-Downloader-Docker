@@ -1,10 +1,10 @@
-# 抖音订阅下载器 1.2.1
+# 抖音订阅下载器 1.2.2
 # 用法：先导入镜像，再在本文件所在目录执行 docker compose up -d
-#       docker load -i douyin-downloader-docker-1.2.1.tar.gz
+#       docker load -i douyin-downloader-docker-1.2.2.tar.gz
 # 标了【按需修改】的才需要改，每一项的说明见 https://github.com/Lance-He/Douyin-Downloader-Docker/blob/main/docs/docker-compose说明.md
 services:
   douyin:
-    image: douyin-downloader-docker:1.2.1      # 必须与导入的镜像版本一致，升级时改这里
+    image: douyin-downloader-docker:1.2.2      # 必须与导入的镜像版本一致，升级时改这里
     pull_policy: never                    # 镜像从本地导入，不从网上拉取
     container_name: douyin-downloader-docker
     platform: linux/amd64                 # 仅支持 x86_64

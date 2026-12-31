@@ -1121,7 +1121,7 @@ export function createMockApiPlugin(): Plugin {
         }
 
         if (pathname === '/health' && method === 'GET') {
-          sendJson(res, 200, { status: 'ok', version: '1.2.1-mock', timezone: 'Asia/Shanghai' })
+          sendJson(res, 200, { status: 'ok', version: '1.2.2-mock', timezone: 'Asia/Shanghai' })
           return
         }
 

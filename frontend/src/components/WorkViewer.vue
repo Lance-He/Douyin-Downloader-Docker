@@ -128,21 +128,16 @@
 
               <!-- 视频播放（含 mediaReloadTick 防止重新下载后同 URL 变空） -->
               <div v-else-if="isVideoMime(activeFile.mime)" class="media-frame">
-                <video
-                  ref="videoRef"
-                  :key="`${matchedDetail.id}-${activeFile.index}-${mediaReloadTick}`"
-                  :src="activeFile.url"
-                  controls
-                  autoplay
-                  playsinline
-                  :muted="mutedPref"
-                  preload="auto"
-                  class="stage-video"
-                  @volumechange="onVideoVolumeChange"
-                  @error="markDecodeIssue(activeFile.index)"
-                  @loadeddata="(e) => checkVideoFrames(activeFile!.index, e)"
-                  @playing="(e) => checkVideoFrames(activeFile!.index, e)"
-                />
+                <!-- 播放器元素在组件存续期间只有一个，切换作品不重建，才能保住 iOS 的有声播放权限 -->
+                <div ref="videoHostRef" class="stage-video-host" />
+                <button
+                  v-if="soundBlocked && !decodeIssues[activeFile.index]"
+                  type="button"
+                  class="stage-unmute-btn"
+                  @click.stop="enableSound"
+                >
+                  点击开声音
+                </button>
                 <div v-if="decodeIssues[activeFile.index]" class="decode-banner" role="alert">
                   <span>
                     浏览器无法正常解码该视频{{ activeFile.codec ? `（${activeFile.codec.toUpperCase()}）` : '' }}，可能无画面或无法播放。
@@ -494,18 +489,16 @@ import { useIsMobile } from '@/utils/viewport'
 import AppBottomSheet from './AppBottomSheet.vue'
 import DotMatrixLoader from '@/components/leibox/DotMatrixLoader.vue'
 
-const MUTED_STORAGE_KEY = 'dy_viewer_muted'
+// 旧键 dy_viewer_muted 默认静音，不再读取；现在默认有声
+const MUTED_STORAGE_KEY = 'dy_viewer_muted_v2'
 
 function readMutedPref(): boolean {
-  if (typeof window === 'undefined') return true
+  if (typeof window === 'undefined') return false
   try {
-    const val = window.localStorage.getItem(MUTED_STORAGE_KEY)
-    if (val === 'false') return false
-    if (val === 'true') return true
+    return window.localStorage.getItem(MUTED_STORAGE_KEY) === 'true'
   } catch {
-    // 忽略存储限制
+    return false
   }
-  return true
 }
 
 const props = withDefaults(
@@ -538,7 +531,7 @@ const emit = defineEmits<{
 
 const isMobile = useIsMobile()
 const viewerRootRef = ref<HTMLElement | null>(null)
-const videoRef = ref<HTMLVideoElement | null>(null)
+const videoHostRef = ref<HTMLElement | null>(null)
 const moreDropdownRef = ref<{ handleClose?: () => void } | null>(null)
 const mobileInfoOpen = ref(false)
 const dropdownOpen = ref(false)
@@ -548,7 +541,9 @@ const error = ref<string | null>(null)
 const detail = ref<WorkDetail | null>(null)
 const activeFileIndex = ref(0)
 const actionLoading = ref(false)
-const mutedPref = ref(readMutedPref())
+let mutedPref = readMutedPref()
+/** 浏览器拦截了有声播放，正在临时静音播放 */
+const soundBlocked = ref(false)
 const mediaReloadTick = ref(0)
 const decodeIssues = reactive<Record<number, boolean>>({})
 const imageErrors = reactive<Record<number, boolean>>({})
@@ -577,10 +572,72 @@ function clearMediaStates() {
   for (const key of Object.keys(imageErrors)) delete imageErrors[Number(key)]
 }
 
+const video = createPlayer()
+let boundVideoKey = ''
+let playerUnlocked = false
+
+function createPlayer(): HTMLVideoElement {
+  const el = document.createElement('video')
+  el.className = 'stage-video'
+  el.controls = true
+  el.playsInline = true
+  el.setAttribute('playsinline', '')
+  el.preload = 'auto'
+  el.addEventListener('volumechange', onVideoVolumeChange)
+  el.addEventListener('error', () => {
+    if (el.getAttribute('src') && activeFile.value) markDecodeIssue(activeFile.value.index)
+  })
+  const check = (e: Event) => {
+    if (el.getAttribute('src') && activeFile.value) checkVideoFrames(activeFile.value.index, e)
+  }
+  el.addEventListener('loadeddata', check)
+  el.addEventListener('playing', check)
+  return el
+}
+
+/** iOS 只允许在用户点击中加载过的播放器自动有声播放，所以在页面上的第一次点击时先解锁 */
+function unlockPlayerOnGesture() {
+  if (playerUnlocked) return
+  playerUnlocked = true
+  document.removeEventListener('click', unlockPlayerOnGesture, true)
+  if (!video.getAttribute('src')) video.load()
+}
+
+async function playVideo() {
+  soundBlocked.value = false
+  video.muted = mutedPref
+  try {
+    await video.play()
+  } catch (err) {
+    if (mutedPref || !(err instanceof DOMException) || err.name !== 'NotAllowedError') return
+    // 有声播放被拦截：先静音播放并提示，不写入用户的声音偏好
+    soundBlocked.value = true
+    video.muted = true
+    void video.play().catch(() => {})
+  }
+}
+
+function enableSound() {
+  soundBlocked.value = false
+  mutedPref = false
+  saveMutedPref()
+  video.muted = false
+  void video.play().catch(() => {})
+}
+
+function saveMutedPref() {
+  try {
+    window.localStorage.setItem(MUTED_STORAGE_KEY, String(mutedPref))
+  } catch {
+    // 忽略
+  }
+}
+
 /** 切走或关闭时彻底停止视频播放和网络加载 */
 function stopActiveVideo() {
-  const video = videoRef.value
-  if (!video) return
+  boundVideoKey = ''
+  soundBlocked.value = false
+  if (!video.getAttribute('src')) return
   try {
     video.pause()
     video.removeAttribute('src')
@@ -649,14 +706,13 @@ async function loadDetail() {
 }
 
 function onVideoVolumeChange(event: Event) {
-  const video = event.target as HTMLVideoElement | null
-  if (!video) return
-  mutedPref.value = video.muted
-  try {
-    window.localStorage.setItem(MUTED_STORAGE_KEY, String(video.muted))
-  } catch {
-    // 忽略
-  }
+  const muted = (event.target as HTMLVideoElement).muted
+  // 被浏览器拦截后的临时静音不算用户的选择
+  if (soundBlocked.value && muted) return
+  soundBlocked.value = false
+  if (muted === mutedPref) return
+  mutedPref = muted
+  saveMutedPref()
 }
 
 function isVideoMime(mime: string): boolean {
@@ -859,8 +915,7 @@ function handleGlobalKeydown(e: KeyboardEvent) {
   }
 
   if (e.code === 'Space' || e.key === ' ') {
-    const video = videoRef.value
-    if (video) {
+    if (boundVideoKey) {
       e.preventDefault()
       e.stopImmediatePropagation()
       if (video.paused) {
@@ -871,6 +926,24 @@ function handleGlobalKeydown(e: KeyboardEvent) {
     }
   }
 }
+
+// 把唯一的播放器放进当前画面，并在作品或文件变化时换源播放
+watch(
+  [videoHostRef, activeFile, mediaReloadTick],
+  ([host, file]) => {
+    const work = matchedDetail.value
+    if (!host || !file || !work || !file.exists || !isVideoMime(file.mime)) return
+    if (video.parentElement !== host) host.replaceChildren(video)
+    const key = `${work.id}-${file.index}-${mediaReloadTick.value}`
+    if (key === boundVideoKey) return
+    boundVideoKey = key
+    video.src = file.url
+    void playVideo()
+  },
+  { flush: 'post' },
+)
+
+document.addEventListener('click', unlockPlayerOnGesture, true)
 
 watch(
   () => props.visible,
@@ -922,6 +995,7 @@ onUnmounted(() => {
   requestSeq += 1
   abortActiveRequest()
   stopActiveVideo()
+  document.removeEventListener('click', unlockPlayerOnGesture, true)
   window.removeEventListener('keydown', handleGlobalKeydown, true)
   window.removeEventListener('popstate', handlePopstate)
   unlockScroll?.()
@@ -1066,7 +1140,27 @@ onUnmounted(() => {
   gap: 10px;
 }
 
-.stage-video,
+.stage-video-host {
+  display: contents;
+}
+
+.stage-unmute-btn {
+  position: absolute;
+  top: calc(72px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 9999px;
+  background: rgba(24, 24, 27, 0.88);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stage-video-host :deep(.stage-video),
 .stage-image {
   max-width: 100%;
   max-height: 100%;

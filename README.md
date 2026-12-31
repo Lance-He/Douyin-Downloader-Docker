@@ -50,7 +50,7 @@
 
 ## 部署到绿联 NAS（DX4600+）
 
-从 [Releases](../../releases/latest) 下载两个文件：镜像 `douyin-downloader-docker-1.2.1.tar.gz` 和 `docker-compose.yml`。其他 x86_64 的 NAS 或 Linux 主机步骤相同。
+从 [Releases](../../releases/latest) 下载两个文件：镜像 `douyin-downloader-docker-1.2.2.tar.gz` 和 `docker-compose.yml`。其他 x86_64 的 NAS 或 Linux 主机步骤相同。
 
 ### 1. 放好文件
 
@@ -79,7 +79,7 @@ id
 
 ```sh
 cd /volume1/docker/douyin
-sudo docker load -i douyin-downloader-docker-1.2.1.tar.gz
+sudo docker load -i douyin-downloader-docker-1.2.2.tar.gz
 sudo docker compose up -d
 ```
 
@@ -192,8 +192,8 @@ sudo docker compose start
 ```sh
 git clone --recurse-submodules https://github.com/Lance-He/Douyin-Downloader-Docker.git
 cd Douyin-Downloader-Docker
-docker build --platform linux/amd64 -t douyin-downloader-docker:1.2.1 .
-docker save douyin-downloader-docker:1.2.1 | gzip > douyin-downloader-docker-1.2.1.tar.gz
+docker build --platform linux/amd64 -t douyin-downloader-docker:1.2.2 .
+docker save douyin-downloader-docker:1.2.2 | gzip > douyin-downloader-docker-1.2.2.tar.gz
 ```
 
 开发说明见 [backend/README.md](backend/README.md)，设计见 [docs](docs/)。
