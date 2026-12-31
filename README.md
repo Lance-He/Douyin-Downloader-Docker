@@ -20,7 +20,7 @@
 
 ## 部署到绿联 NAS（DX4600+）
 
-从 [Releases](../../releases/latest) 下载两个文件：镜像 `douyin-downloader-docker-1.2.0.tar.gz` 和 `docker-compose.yml`。其他 x86_64 的 NAS 或 Linux 主机步骤相同。
+从 [Releases](../../releases/latest) 下载两个文件：镜像 `douyin-downloader-docker-1.2.1.tar.gz` 和 `docker-compose.yml`。其他 x86_64 的 NAS 或 Linux 主机步骤相同。
 
 ### 1. 放好文件
 
@@ -49,7 +49,7 @@ id
 
 ```sh
 cd /volume1/docker/douyin
-sudo docker load -i douyin-downloader-docker-1.2.0.tar.gz
+sudo docker load -i douyin-downloader-docker-1.2.1.tar.gz
 sudo docker compose up -d
 ```
 
@@ -82,6 +82,7 @@ sudo docker compose up -d
 
 - 手机：上下滑动切换，单击暂停，图集左右滑动看图；点“旋转”把画面转成横屏，再点恢复。
 - 电脑：滚轮或 ↑↓ 键切换，空格暂停。
+- 不想要的作品可点“删除”，确认后删掉 NAS 上的文件，以后不会自动下载。
 - 没有声音时，点“点击开声音”。
 
 iPhone 的浏览器不允许网页隐藏工具栏。需要全屏时，在分享菜单选择“添加到主屏幕”，再从桌面图标打开，可能需要重新登录一次。
@@ -161,8 +162,8 @@ sudo docker compose start
 ```sh
 git clone --recurse-submodules https://github.com/Lance-He/Douyin-Downloader-Docker.git
 cd Douyin-Downloader-Docker
-docker build --platform linux/amd64 -t douyin-downloader-docker:1.2.0 .
-docker save douyin-downloader-docker:1.2.0 | gzip > douyin-downloader-docker-1.2.0.tar.gz
+docker build --platform linux/amd64 -t douyin-downloader-docker:1.2.1 .
+docker save douyin-downloader-docker:1.2.1 | gzip > douyin-downloader-docker-1.2.1.tar.gz
 ```
 
 开发说明见 [backend/README.md](backend/README.md)，设计见 [docs](docs/)。

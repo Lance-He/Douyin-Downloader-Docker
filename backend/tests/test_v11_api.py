@@ -21,8 +21,8 @@ def aid(n: int) -> str:
 
 async def test_version(make_env):
     env = await make_env(login=False)
-    assert VERSION == "1.2.0"
-    assert (await env.client.get(f"{API}/health")).json()["version"] == "1.2.0"
+    assert VERSION == "1.2.1"
+    assert (await env.client.get(f"{API}/health")).json()["version"] == "1.2.1"
 
 
 async def test_downloaded_filters_and_today(make_env, files):

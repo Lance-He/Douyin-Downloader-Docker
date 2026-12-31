@@ -431,6 +431,16 @@
             <button
               type="button"
               class="feed-rail-btn"
+              aria-label="删除作品"
+              @click="openDeleteConfirm"
+            >
+              <span class="feed-rail-icon"><el-icon><Delete /></el-icon></span>
+              <span class="feed-rail-label">删除</span>
+            </button>
+
+            <button
+              type="button"
+              class="feed-rail-btn"
               :aria-label="effectiveMuted ? '开启声音' : '静音'"
               @click="toggleMute"
             >
@@ -615,6 +625,15 @@
         :active-file="activeFile"
         :is-mobile="isFeedMobile"
       />
+
+      <!-- 删除确认（放在舞台内，全屏和旋转时才能正常显示） -->
+      <FeedDeleteConfirm
+        :work="deleteTarget"
+        :deleting="deleting"
+        :error="deleteError"
+        @cancel="closeDeleteConfirm"
+        @confirm="confirmDelete"
+      />
     </div>
   </div>
 </template>
@@ -628,6 +647,7 @@ import {
   ArrowUp,
   CaretRight,
   Close,
+  Delete,
   Download,
   FullScreen,
   InfoFilled,
@@ -645,7 +665,7 @@ import {
   formatDuration,
   workTypeLabel,
 } from '@/utils/format'
-import { notifyInfo } from '@/utils/feedback'
+import { notifyInfo, notifySuccess } from '@/utils/feedback'
 import { lockPageScroll } from '@/utils/scrollLock'
 import { useIsFeedMobile } from '@/utils/viewport'
 import {
@@ -688,6 +708,7 @@ import {
 } from '@/utils/feedLogic'
 import { sharedFeedVideoPool } from '@/utils/feedVideoPool'
 import DotMatrixLoader from '@/components/leibox/DotMatrixLoader.vue'
+import FeedDeleteConfirm from '@/components/feed/FeedDeleteConfirm.vue'
 import FeedDetailModal from '@/components/feed/FeedDetailModal.vue'
 
 const SORT_STORAGE_KEY = 'dy_feed_sort'
@@ -774,6 +795,10 @@ const activeFileIndex = ref(0)
 const isPaused = ref(false)
 const titleExpanded = ref(false)
 const detailOpen = ref(false)
+const deleteTarget = ref<WorkDetail | null>(null)
+const deleting = ref(false)
+const deleteError = ref<string | null>(null)
+const overlayOpen = computed(() => detailOpen.value || deleteTarget.value !== null)
 const videoCurrentTime = ref(0)
 const videoDuration = ref(0)
 const videoFrameReady = ref(false)
@@ -790,6 +815,7 @@ let feedListController: AbortController | null = null
 let detailController: AbortController | null = null
 let detailRequestSeq = 0
 let autoAdvanceTimer: ReturnType<typeof setTimeout> | null = null
+let unmounted = false
 let swipeCommitTimer: ReturnType<typeof setTimeout> | null = null
 let activeVideoListenersCleanup: (() => void) | null = null
 let isSeekingProgress = false
@@ -1440,6 +1466,43 @@ function blurVolumeSlider(e: Event) {
   target?.blur()
 }
 
+// ===== 删除作品（二次确认，成功后自动播放下一个） =====
+function openDeleteConfirm() {
+  if (!currentDetail.value || swipeCommitTimer) return
+  deleteError.value = null
+  deleteTarget.value = currentDetail.value
+}
+
+function closeDeleteConfirm() {
+  if (deleting.value) return
+  deleteTarget.value = null
+  deleteError.value = null
+}
+
+async function confirmDelete() {
+  const target = deleteTarget.value
+  if (!target || deleting.value) return
+  deleting.value = true
+  deleteError.value = null
+  try {
+    const res = await api.deleteWorks([target.id])
+    if (!res.succeeded.includes(target.id)) {
+      deleteError.value = res.failed[0]?.message || '删除失败，请稍后重试。'
+      return
+    }
+    detailCache.delete(target.id)
+    queueState.value = removeIdFromQueue(queueState.value, target.id)
+    deleteTarget.value = null
+    notifySuccess('已删除作品')
+    if (unmounted) return
+    void loadCurrentSlide()
+  } catch (err) {
+    deleteError.value = getErrorMessage(err, '删除失败，请稍后重试。')
+  } finally {
+    deleting.value = false
+  }
+}
+
 function toggleRotation() {
   isRotated.value = !isRotated.value
 }
@@ -1543,7 +1606,7 @@ function onStageTouchStart(e: TouchEvent) {
   const t = e.touches[0]
   const vw = typeof window !== 'undefined' ? window.innerWidth : 390
   const action = resolveTouchStartAction({
-    detailOpen: detailOpen.value,
+    detailOpen: overlayOpen.value,
     isCommitting: swipeCommitTimer !== null,
     touchCount: e.touches.length,
     clientX: t ? t.clientX : 0,
@@ -1664,13 +1727,13 @@ function onStageClick() {
     suppressNextClick = false
     return
   }
-  if (detailOpen.value) return
+  if (overlayOpen.value) return
   togglePlayPause()
 }
 
 // ===== 电脑端滚轮与快捷键 =====
 function onWheel(e: WheelEvent) {
-  if (isFeedMobile.value || detailOpen.value) return
+  if (isFeedMobile.value || overlayOpen.value) return
   const dir = wheelGate.consume(e.deltaY, performance.now())
   if (dir === 1) {
     goNext()
@@ -1690,14 +1753,17 @@ function onGlobalKeydown(e: KeyboardEvent) {
   }
 
   if (e.key === 'Escape') {
-    if (detailOpen.value) {
+    if (deleteTarget.value) {
+      e.preventDefault()
+      closeDeleteConfirm()
+    } else if (detailOpen.value) {
       e.preventDefault()
       detailOpen.value = false
     }
     return
   }
 
-  if (detailOpen.value) return
+  if (overlayOpen.value) return
 
   if (e.key === 'ArrowDown') {
     e.preventDefault()
@@ -1757,6 +1823,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  unmounted = true
   clearAutoAdvanceTimer()
   if (swipeCommitTimer) {
     clearTimeout(swipeCommitTimer)
@@ -2455,5 +2522,32 @@ onBeforeUnmount(() => {
 
 .feed-root.is-rotated .feed-rail-label {
   font-size: 10px;
+}
+
+/* 高度不够时操作栏改为两列，避免顶到顶部按钮 */
+@media (max-height: 380px) and (max-width: 960px) {
+  .feed-root:not(.is-rotated) .feed-actions-rail {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+}
+
+@media (max-width: 389px) {
+  .feed-root.is-rotated .feed-actions-rail {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+}
+
+@media (min-width: 961px) and (max-height: 760px) {
+  .feed-actions-rail {
+    gap: 7px;
+  }
+
+  .feed-rail-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
 }
 </style>
