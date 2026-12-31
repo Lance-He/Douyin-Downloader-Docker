@@ -18,6 +18,36 @@
 
 > **免责声明**：仅供个人学习使用。请遵守当地法律和抖音的用户协议，尊重作者的著作权，不要传播或商用下载的内容。本项目与抖音官方无关，使用产生的后果由使用者自行承担。
 
+## 界面预览
+
+截图中的博主、作品和数据都是虚构的。界面有浅色和深色两种主题。
+
+### 抖音模式
+
+![电脑端抖音模式](docs/images/feed-desktop.webp)
+
+### 电脑端
+
+| 概览 | 作品 |
+|---|---|
+| ![概览](docs/images/dashboard.webp) | ![作品](docs/images/works.webp) |
+| **博主订阅** | **任务与日志** |
+| ![博主订阅](docs/images/subscriptions.webp) | ![任务与日志](docs/images/runs.webp) |
+
+多个 Cookie 的管理：
+
+![多个 Cookie 的管理](docs/images/cookies.webp)
+
+### 手机端
+
+| 概览 | 作品 | 抖音模式 | 删除确认 |
+|---|---|---|---|
+| ![手机概览](docs/images/mobile-dashboard.webp) | ![手机作品页](docs/images/mobile-works.webp) | ![手机抖音模式](docs/images/mobile-feed.webp) | ![手机删除确认](docs/images/mobile-delete.webp) |
+
+抖音模式点“旋转”后的横屏画面：
+
+![手机抖音模式横屏](docs/images/mobile-rotated.webp)
+
 ## 部署到绿联 NAS（DX4600+）
 
 从 [Releases](../../releases/latest) 下载两个文件：镜像 `douyin-downloader-docker-1.2.1.tar.gz` 和 `docker-compose.yml`。其他 x86_64 的 NAS 或 Linux 主机步骤相同。
