@@ -42,6 +42,7 @@ declare module 'vue' {
     ElTableColumn: typeof import('element-plus/es')['ElTableColumn']
     ElTag: typeof import('element-plus/es')['ElTag']
     ElTooltip: typeof import('element-plus/es')['ElTooltip']
+    FeedDetailModal: typeof import('./components/feed/FeedDetailModal.vue')['default']
     FloatingBar: typeof import('./components/leibox/FloatingBar.vue')['default']
     FluidTooltip: typeof import('./components/leibox/FluidTooltip.vue')['default']
     ImportSubscriptionsDrawer: typeof import('./components/ImportSubscriptionsDrawer.vue')['default']

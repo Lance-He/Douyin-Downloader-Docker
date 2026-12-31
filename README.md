@@ -13,13 +13,14 @@
 - 优先下载原画；支持视频、图集、实况
 - 多个 Cookie，失效或被限制时自动切换
 - 网页中浏览、连续播放、重新下载、删除作品；电脑和手机都可用
+- 抖音模式：上下滑动连续播放已下载的作品，可随机或按最新顺序
 - 订阅清单导出为 CSV，也可以导入
 
 > **免责声明**：仅供个人学习使用。请遵守当地法律和抖音的用户协议，尊重作者的著作权，不要传播或商用下载的内容。本项目与抖音官方无关，使用产生的后果由使用者自行承担。
 
 ## 部署到绿联 NAS（DX4600+）
 
-从 [Releases](../../releases/latest) 下载两个文件：镜像 `douyin-downloader-docker-1.1.0.tar.gz` 和 `docker-compose.yml`。其他 x86_64 的 NAS 或 Linux 主机步骤相同。
+从 [Releases](../../releases/latest) 下载两个文件：镜像 `douyin-downloader-docker-1.2.0.tar.gz` 和 `docker-compose.yml`。其他 x86_64 的 NAS 或 Linux 主机步骤相同。
 
 ### 1. 放好文件
 
@@ -48,7 +49,7 @@ id
 
 ```sh
 cd /volume1/docker/douyin
-sudo docker load -i douyin-downloader-docker-1.1.0.tar.gz
+sudo docker load -i douyin-downloader-docker-1.2.0.tar.gz
 sudo docker compose up -d
 ```
 
@@ -74,6 +75,16 @@ sudo docker compose up -d
 - **原画**默认打开（“系统设置 → 下载与画质”）：分辨率通常与普通最高档相同，但压缩少得多，文件平均约大 10 倍，且更常见 H.265 编码。取不到原画时会用普通最高档。
 - 已下载的作品不会自动换成原画。需要时在“作品”页批量勾选后重新下载，新文件完整下好才替换旧文件。
 - 磁盘剩余空间低于设定值（默认 10 GB）时，任务会停止。
+
+### 抖音模式
+
+从导航进入，只播放已下载完成的作品，图集和实况也会播放。
+
+- 手机：上下滑动切换，单击暂停，图集左右滑动看图；点“旋转”把画面转成横屏，再点恢复。
+- 电脑：滚轮或 ↑↓ 键切换，空格暂停。
+- 没有声音时，点“点击开声音”。
+
+iPhone 的浏览器不允许网页隐藏工具栏。需要全屏时，在分享菜单选择“添加到主屏幕”，再从桌面图标打开，可能需要重新登录一次。
 
 ### 多个 Cookie
 
@@ -150,8 +161,8 @@ sudo docker compose start
 ```sh
 git clone --recurse-submodules https://github.com/Lance-He/Douyin-Downloader-Docker.git
 cd Douyin-Downloader-Docker
-docker build --platform linux/amd64 -t douyin-downloader-docker:1.1.0 .
-docker save douyin-downloader-docker:1.1.0 | gzip > douyin-downloader-docker-1.1.0.tar.gz
+docker build --platform linux/amd64 -t douyin-downloader-docker:1.2.0 .
+docker save douyin-downloader-docker:1.2.0 | gzip > douyin-downloader-docker-1.2.0.tar.gz
 ```
 
 开发说明见 [backend/README.md](backend/README.md)，设计见 [docs](docs/)。

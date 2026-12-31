@@ -957,8 +957,9 @@ onUnmounted(() => {
   left: 0;
   right: 0;
   z-index: 10;
-  height: 60px;
-  padding: 0 18px;
+  height: calc(60px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) calc(18px + env(safe-area-inset-right, 0px)) 0
+    calc(18px + env(safe-area-inset-left, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1039,11 +1040,11 @@ onUnmounted(() => {
 }
 
 .stage-nav-prev {
-  left: 16px;
+  left: calc(16px + env(safe-area-inset-left, 0px));
 }
 
 .stage-nav-next {
-  right: 16px;
+  right: calc(16px + env(safe-area-inset-right, 0px));
 }
 
 .stage-canvas {
@@ -1444,11 +1445,11 @@ onUnmounted(() => {
   }
 
   .stage-nav-prev {
-    left: 8px;
+    left: calc(8px + env(safe-area-inset-left, 0px));
   }
 
   .stage-nav-next {
-    right: 8px;
+    right: calc(8px + env(safe-area-inset-right, 0px));
   }
 
   .mobile-bottom-bar {
@@ -1456,7 +1457,9 @@ onUnmounted(() => {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 12px calc(16px + env(safe-area-inset-right, 0px))
+      calc(12px + env(safe-area-inset-bottom, 0px))
+      calc(16px + env(safe-area-inset-left, 0px));
     background: rgba(22, 22, 24, 0.92);
     border-top: 1px solid #2b2b30;
     cursor: pointer;

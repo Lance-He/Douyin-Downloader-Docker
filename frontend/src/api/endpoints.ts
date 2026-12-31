@@ -5,6 +5,7 @@ import type {
   CookieItem,
   CookieList,
   Dashboard,
+  FeedIdsResponse,
   HealthInfo,
   ImportCommitItem,
   ImportPreview,
@@ -182,6 +183,11 @@ export const api = {
       signal,
     }),
   getWork: (id: number, signal?: AbortSignal) => apiRequest<WorkDetail>(`/works/${id}`, { signal }),
+  getWorksFeed: (subscriptionId?: number, signal?: AbortSignal) =>
+    apiRequest<FeedIdsResponse>('/works/feed', {
+      query: { subscription_id: subscriptionId },
+      signal,
+    }),
   deleteWorks: (ids: number[]) =>
     apiRequest<BatchResult>('/works/delete', {
       method: 'POST',

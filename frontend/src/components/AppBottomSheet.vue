@@ -123,16 +123,18 @@ onUnmounted(() => {
 
 .app-bottom-sheet .el-drawer__header {
   margin-bottom: 0;
-  padding: 12px 16px 10px;
+  padding: 12px calc(16px + env(safe-area-inset-right, 0px)) 10px calc(16px + env(safe-area-inset-left, 0px));
   border-bottom: 1px solid var(--app-border);
 }
 
 .app-bottom-sheet .el-drawer__body {
-  padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 12px calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px));
 }
 
 .app-bottom-sheet .el-drawer__footer {
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 12px calc(16px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px));
   border-top: 1px solid var(--app-border);
 }
 </style>

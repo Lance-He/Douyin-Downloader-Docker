@@ -46,6 +46,12 @@ const router = createRouter({
           meta: { title: '作品', layout: 'full' },
         },
         {
+          path: 'feed',
+          name: 'feed',
+          component: () => import('@/views/FeedView.vue'),
+          meta: { title: '抖音模式', layout: 'feed' },
+        },
+        {
           path: 'runs',
           name: 'runs',
           component: () => import('@/views/RunsView.vue'),
@@ -124,7 +130,10 @@ router.beforeEach(async (to, from) => {
   }
 })
 
-router.afterEach((to) => {
+router.afterEach((to, from) => {
+  if (from.name && from.name !== to.name && !from.meta.public) {
+    appState.hasInAppHistory = true
+  }
   const pageTitle = typeof to.meta.title === 'string' ? to.meta.title : ''
   document.title = pageTitle ? `${pageTitle} - 抖音订阅下载器` : '抖音订阅下载器'
 

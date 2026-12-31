@@ -25,6 +25,7 @@ export const appState = reactive<{
   hasActiveRun: boolean
   themeMode: ThemeMode
   isDark: boolean
+  hasInAppHistory: boolean
 }>({
   auth: null,
   authLoaded: false,
@@ -32,6 +33,7 @@ export const appState = reactive<{
   hasActiveRun: false,
   themeMode: readStoredThemeMode(),
   isDark: false,
+  hasInAppHistory: false,
 })
 
 // 页面滚动位置与筛选条件记忆（按筛选条件签名区分）

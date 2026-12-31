@@ -17,7 +17,7 @@ RUN pip install --no-cache-dir --no-compile --prefix=/install -r /tmp/requiremen
 FROM python:3.12-slim-bookworm
 LABEL org.opencontainers.image.title="douyin-downloader-docker" \
       org.opencontainers.image.source="https://github.com/Lance-He/Douyin-Downloader-Docker" \
-      org.opencontainers.image.version="1.1.0" \
+      org.opencontainers.image.version="1.2.0" \
       org.opencontainers.image.licenses="GPL-3.0-only" \
       org.opencontainers.image.description="抖音博主订阅下载器，基于 DouK-Downloader（https://github.com/JoeanAmier/TikTokDownloader，提交 c2028c7）二次开发"
 

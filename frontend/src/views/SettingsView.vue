@@ -403,7 +403,7 @@
               </div>
               <div class="kv-row">
                 <span class="muted-text">当前版本</span>
-                <span class="num-tabular">{{ health?.version || '1.1.0' }}</span>
+                <span class="num-tabular">{{ health?.version || '1.2.0' }}</span>
               </div>
               <div class="kv-row">
                 <span class="muted-text">服务端时区</span>

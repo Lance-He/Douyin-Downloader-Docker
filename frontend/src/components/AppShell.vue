@@ -1,7 +1,7 @@
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'is-feed-mobile': isFeedMobileActive }">
     <!-- 桌面端 / 平板端左侧固定导航 -->
-    <aside class="sidebar" aria-label="主导航" @mouseleave="hideTooltip">
+    <aside v-if="!isFeedMobileActive" class="sidebar" aria-label="主导航" @mouseleave="hideTooltip">
       <div class="brand">
         <AppLogo :size="30" />
         <span class="brand-name">抖音订阅下载器</span>
@@ -15,6 +15,7 @@
           class="nav-item"
           :class="{ active: isActive(item.to) }"
           :aria-label="item.label"
+          @click="handleNavClick(item.to)"
           @mouseenter="showTooltip($event, item.label)"
           @focus="showTooltip($event, item.label)"
           @blur="hideTooltip"
@@ -70,16 +71,22 @@
       :y="tooltip.y"
     />
 
-        <div class="main-column" :class="{ 'has-fixed-main': route.meta.layout === 'fixed' }">
+    <div
+      class="main-column"
+      :class="{
+        'has-fixed-main': route.meta.layout === 'fixed' || isFeedRoute,
+        'is-feed-column': isFeedRoute,
+      }"
+    >
       <!-- 手机端顶栏 -->
-      <header class="mobile-header">
+      <header v-if="!isFeedMobileActive" class="mobile-header">
         <AppLogo :size="24" />
         <span class="mobile-page-title truncate-1">{{ currentPageTitle }}</span>
       </header>
 
       <!-- 全局 Cookie 失效横幅 -->
       <div
-        v-if="isCookieAlert"
+        v-if="isCookieAlert && !isFeedMobileActive"
         class="cookie-banner"
         role="alert"
       >
@@ -96,8 +103,8 @@
     </div>
 
     <!-- 手机端底部磨砂胶囊导航（参照 LeiBox glass-tab-menu） -->
-    <nav class="mobile-nav-wrap" aria-label="主导航">
-      <div class="mobile-nav-pill">
+    <nav v-if="!isFeedMobileActive" class="mobile-nav-wrap" aria-label="主导航">
+      <div class="mobile-nav-pill" :style="{ '--nav-count': navItems.length }">
         <span
           class="mobile-nav-slider"
           aria-hidden="true"
@@ -110,6 +117,7 @@
           class="mobile-nav-item"
           :class="{ active: isActive(item.to) }"
           :aria-label="item.label"
+          @click="handleNavClick(item.to)"
         >
           <span class="nav-icon-wrap">
             <el-icon aria-hidden="true"><component :is="item.icon" /></el-icon>
@@ -136,6 +144,7 @@ import {
   Odometer,
   User,
   VideoCamera,
+  VideoPlay,
   List,
   Setting,
   SwitchButton,
@@ -145,7 +154,9 @@ import { getErrorMessage } from '@/api/client'
 import { appState, clearAuthState } from '@/state/appState'
 import { confirmAction } from '@/utils/confirm'
 import { notifyError, notifySuccess } from '@/utils/feedback'
-import { useMediaQuery } from '@/utils/viewport'
+import { primeFeedVideoPoolOnEntryClick } from '@/utils/feedVideoPool'
+import { requestElementFullscreen } from '@/utils/mobileViewport'
+import { isFeedMobileViewport, useIsFeedMobile, useMediaQuery } from '@/utils/viewport'
 import FluidTooltip from '@/components/leibox/FluidTooltip.vue'
 import AppLogo from '@/components/AppLogo.vue'
 
@@ -153,14 +164,36 @@ const route = useRoute()
 const router = useRouter()
 
 const isCompactSidebar = useMediaQuery('(min-width: 768px) and (max-width: 1279px)')
+const isFeedMobile = useIsFeedMobile()
+const isFeedRoute = computed(() => route.meta.layout === 'feed')
+const isFeedMobileActive = computed(() => isFeedRoute.value && isFeedMobile.value)
 
 const navItems = [
   { to: '/', label: '概览', shortLabel: '概览', icon: Odometer, dotType: null },
   { to: '/subscriptions', label: '博主订阅', shortLabel: '订阅', icon: User, dotType: null },
   { to: '/works', label: '作品', shortLabel: '作品', icon: VideoCamera, dotType: null },
+  { to: '/feed', label: '抖音模式', shortLabel: '抖音', icon: VideoPlay, dotType: null },
   { to: '/runs', label: '任务与日志', shortLabel: '任务', icon: List, dotType: 'running' as const },
   { to: '/settings', label: '系统设置', shortLabel: '设置', icon: Setting, dotType: 'cookie' as const },
 ]
+
+function readFeedMutedPref(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.localStorage.getItem('dy_feed_muted') === 'true'
+  } catch {
+    return false
+  }
+}
+
+function handleNavClick(to: string) {
+  if (to !== '/feed') return
+  // 在点击入口的同步用户手势里解锁两个 video 元素；手机端同步尝试根节点全屏
+  primeFeedVideoPoolOnEntryClick(readFeedMutedPref())
+  if (isFeedMobileViewport() && typeof document !== 'undefined') {
+    requestElementFullscreen(document.documentElement)
+  }
+}
 
 const tooltip = reactive({
   visible: false,
@@ -192,6 +225,7 @@ const isCookieAlert = computed(() => appState.cookie?.status === 'invalid')
 
 const mainLayoutClass = computed(() => {
   const layout = route.meta.layout
+  if (layout === 'feed') return 'layout-feed'
   if (layout === 'full') return 'layout-full'
   if (layout === 'fixed') return 'layout-fixed'
   return 'layout-standard'
@@ -450,6 +484,28 @@ async function handleLogout() {
   flex-direction: column;
 }
 
+.page-main.layout-feed {
+  flex: 1 1 0;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell.is-feed-mobile {
+  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app-shell.is-feed-mobile .main-column.is-feed-column {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
 .mobile-nav-wrap {
   display: none;
 }
@@ -509,8 +565,9 @@ async function handleLogout() {
     display: flex;
     align-items: center;
     gap: 8px;
-    height: var(--app-mobile-header-height);
-    padding: 0 16px;
+    height: calc(var(--app-mobile-header-height) + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) calc(16px + env(safe-area-inset-right, 0px)) 0
+      calc(16px + env(safe-area-inset-left, 0px));
     background: var(--app-glass-solid);
     border-bottom: 1px solid var(--app-border);
     position: sticky;
@@ -533,10 +590,11 @@ async function handleLogout() {
   }
 
   .cookie-banner {
-    padding: 10px 14px;
+    padding: 10px calc(14px + env(safe-area-inset-right, 0px)) 10px
+      calc(14px + env(safe-area-inset-left, 0px));
   }
 
-  .main-column.has-fixed-main {
+  .main-column.has-fixed-main:not(.is-feed-column) {
     height: auto;
     max-height: none;
     overflow: visible;
@@ -550,14 +608,23 @@ async function handleLogout() {
     height: auto;
     max-height: none;
     overflow: visible;
-    padding: 12px 12px calc(var(--app-mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 22px);
+    padding: 12px calc(12px + env(safe-area-inset-right, 0px))
+      calc(var(--app-mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 22px)
+      calc(12px + env(safe-area-inset-left, 0px));
+  }
+
+  .page-main.layout-feed {
+    padding: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
   }
 
   .mobile-nav-wrap {
     display: block;
     position: fixed;
-    left: 10px;
-    right: 10px;
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     z-index: 30;
   }
@@ -565,7 +632,7 @@ async function handleLogout() {
   .mobile-nav-pill {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(var(--nav-count, 6), minmax(0, 1fr));
     padding: 4px;
     border-radius: var(--app-radius-pill);
     background: var(--app-glass-solid);
@@ -585,7 +652,7 @@ async function handleLogout() {
     position: absolute;
     top: 4px;
     left: 4px;
-    width: calc((100% - 8px) / 5);
+    width: calc((100% - 8px) / var(--nav-count, 6));
     height: calc(100% - 8px);
     border-radius: var(--app-radius-pill);
     background: var(--app-primary);
@@ -602,16 +669,19 @@ async function handleLogout() {
     align-items: center;
     justify-content: center;
     gap: 2px;
-    min-height: 48px;
+    min-width: 0;
+    min-height: 46px;
+    padding: 0 2px;
     color: var(--app-text-muted);
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 500;
+    white-space: nowrap;
     text-decoration: none;
     transition: color var(--app-transition);
   }
 
   .mobile-nav-item .el-icon {
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .mobile-nav-item .nav-dot {

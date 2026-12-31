@@ -299,6 +299,10 @@ export interface WorkDetail extends Work {
   files: WorkFile[]
 }
 
+export interface FeedIdsResponse {
+  ids: number[]
+}
+
 export interface BatchResult {
   succeeded: number[]
   failed: { id: number; message: string }[]

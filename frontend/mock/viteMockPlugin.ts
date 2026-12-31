@@ -1121,7 +1121,7 @@ export function createMockApiPlugin(): Plugin {
         }
 
         if (pathname === '/health' && method === 'GET') {
-          sendJson(res, 200, { status: 'ok', version: '1.1.0-mock', timezone: 'Asia/Shanghai' })
+          sendJson(res, 200, { status: 'ok', version: '1.2.0-mock', timezone: 'Asia/Shanghai' })
           return
         }
 
@@ -2034,6 +2034,20 @@ export function createMockApiPlugin(): Plugin {
         }
 
         // Works
+        if (pathname === '/works/feed' && method === 'GET') {
+          const subId = url.searchParams.get('subscription_id')
+          let completed = state.works.filter((w) => w.status === 'completed')
+          if (subId) {
+            completed = completed.filter((w) => w.subscription_id === Number(subId))
+          }
+          completed.sort((a, b) => {
+            const cmp = b.published_at.localeCompare(a.published_at)
+            return cmp !== 0 ? cmp : b.id - a.id
+          })
+          sendJson(res, 200, { ids: completed.map((w) => w.id) })
+          return
+        }
+
         if (pathname === '/works' && method === 'GET') {
           const subId = url.searchParams.get('subscription_id')
           const type = url.searchParams.get('type') || ''

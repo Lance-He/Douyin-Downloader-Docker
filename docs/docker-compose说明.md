@@ -7,7 +7,7 @@
 ```yaml
 services:
   douyin:
-    image: douyin-downloader-docker:1.1.0
+    image: douyin-downloader-docker:1.2.0
     pull_policy: never
     container_name: douyin-downloader-docker
     restart: unless-stopped

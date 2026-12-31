@@ -8,8 +8,10 @@ import App from './App.vue'
 import router from './router'
 import { setAuthRedirectHandler } from '@/api/client'
 import { clearAuthState, initSystemThemeSync, appState } from '@/state/appState'
+import { initMobileZoomGuard } from '@/utils/mobileViewport'
 
 initSystemThemeSync()
+initMobileZoomGuard()
 
 let redirecting = false
 setAuthRedirectHandler((reason) => {

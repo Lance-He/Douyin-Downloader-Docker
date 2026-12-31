@@ -118,6 +118,24 @@ async def list_works(
     return page_of([work_to_api(r, tz) for r in rows], total, paging.page, paging.page_size)
 
 
+@router.get("/works/feed")
+async def feed_works(
+    subscription_id: int | None = None,
+    ctx: AppContext = Depends(get_ctx),
+) -> dict:
+    where = ["status='completed'"]
+    params: list[object] = []
+    if subscription_id is not None:
+        where.append("subscription_id=?")
+        params.append(subscription_id)
+    cond = " WHERE " + " AND ".join(where)
+    rows = await ctx.db.fetchall(
+        f"SELECT id FROM works{cond} ORDER BY published_at IS NULL, published_at DESC, id DESC",
+        params,
+    )
+    return {"ids": [r["id"] for r in rows]}
+
+
 @router.get("/works/{work_id}")
 async def get_work(work_id: int, ctx: AppContext = Depends(get_ctx)) -> dict:
     row = await ctx.db.fetchone("SELECT * FROM works WHERE id=?", (work_id,))
